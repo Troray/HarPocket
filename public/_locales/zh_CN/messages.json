@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "HarPocket 抓包助手",
+    "description": "Extension name"
+  },
+  "extTitle": {
+    "message": "HarPocket 抓包助手",
+    "description": "Browser action tooltip"
+  },
+  "extDesc": {
+    "message": "无需打开开发者工具，支持全标签页或当前标签页网络抓包并导出为 HAR 1.2 文件。",
+    "description": "Extension description"
+  }
+}

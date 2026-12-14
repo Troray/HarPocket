@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "HarPocket",
+    "description": "Extension name"
+  },
+  "extTitle": {
+    "message": "HarPocket",
+    "description": "Browser action tooltip"
+  },
+  "extDesc": {
+    "message": "Capture network requests across tabs or the current tab and export as a HAR 1.2 file — no DevTools needed.",
+    "description": "Extension description"
+  }
+}

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HarPocket</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">
+        <img src="/icons/icon32.png" alt="" class="logo-icon-img" />
+        <div>
+          <div class="logo-title">HarPocket</div>
+          <div class="logo-sub" id="logo-sub">HAR Capture Assistant</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <button id="lang-toggle" class="lang-toggle" aria-label="Switch language" title="Switch language">中/EN</button>
+        <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme" title="Toggle light/dark theme">🌙</button>
+        <div id="status-badge" class="status-badge idle">● IDLE</div>
+      </div>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+      <div class="stat">
+        <span class="stat-value" id="request-count">0</span>
+        <span class="stat-label" id="label-requests">Requests</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat">
+        <span class="stat-value" id="elapsed-time">00:00</span>
+        <span class="stat-label" id="label-duration">Duration</span>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button id="btn-start" class="btn btn-primary">
+        <span class="btn-icon">▶</span> <span id="btn-start-text">Start Recording</span>
+      </button>
+      <button id="btn-stop" class="btn btn-danger" disabled>
+        <span class="btn-icon">■</span> <span id="btn-stop-text">Stop Recording</span>
+      </button>
+    </div>
+
+    <!-- Info Box -->
+    <div id="info-box" class="info-box">
+      <span id="info-text"></span>
+    </div>
+
+    <!-- Capture Options -->
+    <div class="options-panel" id="capture-panel">
+      <div class="options-header" id="capture-options-header">Capture Options</div>
+      <div class="options-body">
+        <div class="option-group scrub-row">
+          <div class="scrub-text">
+            <span class="scrub-title" id="tab-only-title">Current tab only</span>
+            <span class="scrub-hint" id="tab-only-hint">Ignore traffic from other tabs</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="tab-only-toggle" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="option-group scrub-row">
+          <div class="scrub-text">
+            <span class="scrub-title" id="include-media-title">Include images &amp; media</span>
+            <span class="scrub-hint" id="include-media-hint">Capture image/video/audio bodies</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="include-media-toggle" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Options -->
+    <div class="options-panel" id="export-panel">
+      <div class="options-header" id="export-options-header">Export Options</div>
+      <div class="options-body">
+        <div class="option-group" id="filename-group">
+          <label class="option-group-label" id="filename-label">FILENAME</label>
+          <div class="filename-row">
+            <input type="text" id="filename-input" class="filename-input" placeholder="harpocket (auto-timestamped)" spellcheck="false" />
+            <span class="filename-suffix">.har</span>
+          </div>
+        </div>
+        <div class="option-group scrub-row" id="scrub-row">
+          <div class="scrub-text">
+            <span class="scrub-title" id="scrub-title">Scrub sensitive data</span>
+            <span class="scrub-hint" id="scrub-hint">Redacts tokens, cookies &amp; passwords</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="scrub-toggle" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="option-group scrub-row">
+          <div class="scrub-text">
+            <span class="scrub-title" id="save-as-title">Ask where to save</span>
+            <span class="scrub-hint" id="save-as-hint">Choose folder with Save As dialog</span>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="save-as-toggle" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Section -->
+    <div class="export-section" id="export-section">
+      <button id="btn-export" class="btn btn-export" disabled>
+        <span class="btn-icon">⬇</span> <span id="btn-export-text">Export as HAR</span>
+      </button>
+      <button id="btn-clear" class="btn btn-secondary" disabled>
+        <span class="btn-icon">🗑</span> <span id="btn-clear-text">Clear</span>
+      </button>
+    </div>
+
+    <!-- Security Notice -->
+    <div id="security-notice" class="security-notice"></div>
+
+    <!-- Footer -->
+    <div class="footer" id="footer"></div>
+  </div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
