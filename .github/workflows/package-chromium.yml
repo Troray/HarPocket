@@ -1,0 +1,94 @@
+name: Package Chromium
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-chromium:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run zip
+
+      - name: Pack CRX and rename ZIP
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        run: |
+          mv dist/*-chromium.zip dist/chromium.zip
+          if [ -n "$CRX_PRIVATE_KEY" ]; then
+            printf '%s\n' "$CRX_PRIVATE_KEY" > crx-key.pem
+          else
+            openssl genrsa -out crx-key.pem 2048
+          fi
+          npx --yes crx3 dist/chrome-mv3 -p crx-key.pem -o dist/chromium.crx
+          rm -f crx-key.pem
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpocket-chromium
+          path: |
+            dist/chromium.zip
+            dist/chromium.crx
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/chromium.zip dist/chromium.crx --clobber
+
+      - name: Update Release Notes
+        if: github.event_name == 'release'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          BASE_URL="https://github.com/${REPO}/releases/download/${TAG}"
+          cat <<'EOF' > release-notes.md
+          ## 下载包说明与直链
+
+          | 文件 | 适用人群与使用场景 | 下载直链 |
+          | --- | --- | --- |
+          | `chromium.zip` | **推荐大多数 Chromium 用户**（Chrome、Edge、360 极速 X、新版 115 等无法或暂未从商店安装的用户）。解压后通过开发者模式加载。 | [点击下载](__BASE_URL__/chromium.zip) |
+          | `chromium.crx` | 适合支持直接拖入安装 `.crx` 的 Chromium 内核浏览器（或用于企业策略/本地 `.crx` 安装场景）；新版 Chrome/Edge 出于安全限制可能会拦截非商店来源的 `.crx`。 | [点击下载](__BASE_URL__/chromium.crx) |
+          | `firefox.zip` | 适合需要离线临时加载的 Firefox 桌面端用户（在 `about:debugging` 中临时载入），或自行打包/检查构建产物。 | [点击下载](__BASE_URL__/firefox.zip) |
+          | `firefox.xpi` | 适合直接安装 `.xpi` 的 Firefox 用户：**正式版 Firefox 仅允许安装经过 Mozilla 签名的 `.xpi`**；若当前包未签名，仅限 Firefox Developer Edition / Nightly / ESR（需开启 `xpinstall.signatures.required = false`）使用。 | [点击下载](__BASE_URL__/firefox.xpi) |
+
+          ---
+
+          ## 简易安装与使用说明
+
+          ### 1. Chromium 内核浏览器（Chrome / Edge / 360 / 115 等）
+          - **方式 A（推荐，ZIP 解压加载）**：
+            1. 下载 `chromium.zip` 并解压到本地文件夹。
+            2. 打开浏览器扩展管理页（如 `chrome://extensions` 或 `edge://extensions`），开启右上角 **开发者模式**。
+            3. 点击 **加载已解压的扩展程序**，选择刚才解压的文件夹即可。
+          - **方式 B（CRX 直接安装）**：
+            1. 打开扩展管理页并开启 **开发者模式**。
+            2. 将 `chromium.crx` 直接拖入扩展管理页面完成安装（若被浏览器安全策略拦截，请改用方式 A）。
+
+          ### 2. Firefox 浏览器
+          - **方式 A（XPI 安装）**：将 `firefox.xpi` 拖入 Firefox 窗口或通过 `about:addons` 的「从文件安装附加组件」安装（正式版 Firefox 要求 `.xpi` 已通过 Mozilla 签名）。
+          - **方式 B（ZIP 临时加载）**：打开 `about:debugging#/runtime/this-firefox`，点击 **临时载入附加组件**，选择 `firefox.zip`（或解压后的 `manifest.json`）。
+
+          ### 3. 基本使用方法
+          1. 点击浏览器工具栏中的 **HarPocket** 图标，选择录制范围（全部标签页 / 仅当前标签页）及是否跳过图片/音视频响应体。
+          2. 点击开始录制后正常浏览或复现请求。
+          3. 停止录制并导出，即可保存标准 **HAR 1.2** 文件（支持自动脱敏常见敏感 Header、Cookie 与密钥字段）。
+          EOF
+          sed -i "s|__BASE_URL__|${BASE_URL}|g" release-notes.md
+          gh release edit "${TAG}" --notes-file release-notes.md

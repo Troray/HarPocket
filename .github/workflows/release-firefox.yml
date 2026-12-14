@@ -1,0 +1,67 @@
+name: Release Firefox
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-firefox:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run zip:firefox
+
+      - name: Build XPI and rename ZIP
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          mv dist/*-firefox.zip dist/firefox.zip
+          OUT_XPI="dist/firefox.xpi"
+
+          if [ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ]; then
+            if npx --yes web-ext sign \
+              --source-dir dist/firefox-mv2 \
+              --artifacts-dir dist/xpi-signed \
+              --channel unlisted \
+              --api-key "$AMO_JWT_ISSUER" \
+              --api-secret "$AMO_JWT_SECRET"; then
+              SIGNED_FILE=$(find dist/xpi-signed -maxdepth 1 -name '*.xpi' | head -n 1)
+              if [ -n "$SIGNED_FILE" ]; then
+                mv "$SIGNED_FILE" "$OUT_XPI"
+                echo "Generated Mozilla-signed XPI: $OUT_XPI"
+                exit 0
+              fi
+            fi
+            echo "::warning::AMO unlisted signing failed (possibly due to listed channel conflict); falling back to unsigned XPI."
+          else
+            echo "::warning::AMO_JWT_ISSUER or AMO_JWT_SECRET not set; falling back to unsigned XPI."
+          fi
+
+          cp dist/firefox.zip "$OUT_XPI"
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpocket-firefox
+          path: |
+            dist/firefox.zip
+            dist/firefox.xpi
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release
+        if: github.event_name == 'release'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/firefox.zip dist/firefox.xpi --clobber

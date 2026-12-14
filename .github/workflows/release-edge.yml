@@ -1,0 +1,47 @@
+name: Release Edge
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit_to_store:
+        description: 'Submit package to Microsoft Edge Add-ons'
+        type: boolean
+        default: false
+
+jobs:
+  release-edge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npx wxt zip -b edge
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: harpocket-edge
+          path: dist/*-edge.zip
+          if-no-files-found: error
+
+      - name: Submit to Microsoft Edge Add-ons
+        if: inputs.submit_to_store == true
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          if [ -z "$EDGE_PRODUCT_ID" ] || [ -z "$EDGE_CLIENT_ID" ] || [ -z "$EDGE_API_KEY" ]; then
+            echo "::error::Missing EDGE_PRODUCT_ID, EDGE_CLIENT_ID, or EDGE_API_KEY secret."
+            exit 1
+          fi
+          npx wxt submit \
+            --edge-zip dist/*-edge.zip \
+            --edge-product-id "$EDGE_PRODUCT_ID" \
+            --edge-client-id "$EDGE_CLIENT_ID" \
+            --edge-api-key "$EDGE_API_KEY"
